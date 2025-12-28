@@ -1,6 +1,6 @@
-export interface Mood {
+export type Mood = {
   id: string;
-  emoji: string;
   label: string;
   color: string;
-}
+  symbol: string;
+};

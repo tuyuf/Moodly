@@ -1,15 +1,13 @@
-// Profile page scaffold.
-import SettingsList from "../components/profile/SettingsList";
-import ThemeToggle from "../components/profile/ThemeToggle";
+import PageLayout from '../components/layout/PageLayout';
+import SettingsList from '../components/profile/SettingsList';
 
-const Profile = () => {
+export default function Profile() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-ink">Profile</h1>
-      <ThemeToggle />
+    <PageLayout>
+      <h1 className="text-2xl font-serif mb-12 text-center">
+        Settings
+      </h1>
       <SettingsList />
-    </div>
+    </PageLayout>
   );
-};
-
-export default Profile;
+}

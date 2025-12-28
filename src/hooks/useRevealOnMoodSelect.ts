@@ -1,16 +1,13 @@
 import { useEffect } from 'react';
 
-export const useRevealOnMoodSelect = (selectedMoodId: string | null) => {
+export function useRevealOnMoodSelect(moodId: string | null) {
   useEffect(() => {
-    if (selectedMoodId) {
-      const timer = setTimeout(() => {
-        window.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-      }, 100);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [selectedMoodId]);
-};
+    if (!moodId) return;
+
+    // A gentle nudge down the page after selection (mobile-friendly).
+    // No jarring jumps.
+    window.requestAnimationFrame(() => {
+      window.scrollBy({ top: 220, behavior: 'smooth' });
+    });
+  }, [moodId]);
+}

@@ -1,16 +1,20 @@
-// Calendar day cell scaffold.
+import { moods } from '../../data/moods';
 
 type Props = {
-  day: number;
+  moodId?: string;
 };
 
-const DayCell = ({ day }: Props) => {
+export default function DayCell({ moodId }: Props) {
+  const mood = moods.find((m) => m.id === moodId);
+
   return (
-    <div className="flex h-12 items-center justify-center rounded-xl bg-white/60 text-sm text-muted">
-      {day}
-      {/* TODO: Replace with mood dot indicator. */}
+    <div className="w-10 h-10 flex items-center justify-center">
+      {mood && (
+        <div
+          className="w-3 h-3 rounded-full"
+          style={{ backgroundColor: mood.color }}
+        />
+      )}
     </div>
   );
-};
-
-export default DayCell;
+}

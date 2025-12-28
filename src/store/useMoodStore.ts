@@ -1,17 +1,15 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-interface MoodState {
+type MoodState = {
   selectedMoodId: string | null;
-  reflectionText: string;
-  setSelectedMoodId: (moodId: string | null) => void;
-  setReflectionText: (text: string) => void;
-}
+  reflection: string;
+  selectMood: (id: string) => void;
+  setReflection: (text: string) => void;
+};
 
 export const useMoodStore = create<MoodState>((set) => ({
   selectedMoodId: null,
-  reflectionText: '',
-  
-  setSelectedMoodId: (moodId) => set({ selectedMoodId: moodId }),
-  
-  setReflectionText: (text) => set({ reflectionText: text })
+  reflection: "",
+  selectMood: (id) => set({ selectedMoodId: id }),
+  setReflection: (text) => set({ reflection: text }),
 }));

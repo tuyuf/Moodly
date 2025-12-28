@@ -1,23 +1,21 @@
-import React from 'react';
-import { moods } from '../../data/moods';
-import { useMoodStore } from '../../store/useMoodStore';
-import { MoodIcon } from './MoodIcon';
+import { moods } from "../../data/moods";
+import { MoodIcon } from "./MoodIcon";
+import { useMoodStore } from "../../store/useMoodStore";
 
-export const MoodIconRow: React.FC = () => {
-  const { selectedMoodId, setSelectedMoodId } = useMoodStore();
+export function MoodIconRow() {
+  const selectedMoodId = useMoodStore((s) => s.selectedMoodId);
+  const selectMood = useMoodStore((s) => s.selectMood);
 
   return (
-    <div className="w-full">
-      <div className="flex items-center gap-3 overflow-x-auto overflow-y-visible pb-2 pt-1">
-        {moods.map((mood) => (
-          <MoodIcon
-            key={mood.id}
-            mood={mood}
-            isSelected={selectedMoodId === mood.id}
-            onClick={() => setSelectedMoodId(mood.id)}
-          />
-        ))}
-      </div>
+    <div className="flex justify-between">
+      {moods.map((mood) => (
+        <MoodIcon
+          key={mood.id}
+          mood={mood}
+          selected={selectedMoodId === mood.id}
+          onSelect={() => selectMood(mood.id)}
+        />
+      ))}
     </div>
   );
-};
+}

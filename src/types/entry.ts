@@ -1,6 +1,6 @@
-export interface Entry {
+export type Entry = {
   id: string;
   moodId: string;
-  reflectionText: string;
-  createdAt: Date;
-}
+  reflection: string;
+  createdAt: number;
+};
