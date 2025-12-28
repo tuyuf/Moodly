@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: #1f232b;
+  background-color: #f6f4f0;
+}
+
+body {
+  min-height: 100vh;
+  background: #f6f4f0;
+  color: #1f232b;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
