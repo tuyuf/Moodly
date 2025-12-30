@@ -1,5 +1,5 @@
 // FILE: src/components/insights/MoodCount.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
 
 const MOOD_COLORS: Record<string, string> = {
     heavy: "#D4C5D9",
@@ -18,15 +18,8 @@ const MOOD_LABELS: Record<string, string> = {
 };
 
 export function MoodCount() {
-    const entries = useEntriesStore((s) => s.entries);
-
-    // Get entries from this week
-    const now = new Date();
-    const weekAgo = new Date(now);
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    weekAgo.setHours(0, 0, 0, 0);
-
-    const weekEntries = entries.filter((e) => e.createdAt >= weekAgo.getTime());
+    const getEntriesThisWeek = useMoodEntriesStore((s) => s.getEntriesThisWeek);
+    const weekEntries = getEntriesThisWeek();
 
     // Count moods
     const moodCounts: Record<string, number> = {};

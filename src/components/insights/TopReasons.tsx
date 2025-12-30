@@ -1,9 +1,9 @@
 // FILE: src/components/insights/TopReasons.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
 import { REASON_OPTIONS } from "../../types/entry";
 
 export function TopReasons() {
-    const entries = useEntriesStore((s) => s.entries);
+    const entries = useMoodEntriesStore((s) => s.entries);
 
     // Count reasons
     const reasonCounts: Record<string, number> = {};

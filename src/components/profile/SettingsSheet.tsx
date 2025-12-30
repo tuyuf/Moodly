@@ -1,7 +1,7 @@
 // FILE: src/components/profile/SettingsSheet.tsx
 import { useState } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
 import { useNavigate } from "react-router-dom";
 
 interface SettingsSheetProps {
@@ -10,8 +10,8 @@ interface SettingsSheetProps {
 }
 
 export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
-    const { user, logout } = useAuthStore();
-    const entries = useEntriesStore((s) => s.entries);
+    const { user, logout, isLoading } = useAuthStore();
+    const entries = useMoodEntriesStore((s) => s.entries);
     const navigate = useNavigate();
     const [showExportConfirm, setShowExportConfirm] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -32,8 +32,8 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
         setShowExportConfirm(false);
     };
 
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         onClose();
         navigate('/login');
     };
@@ -65,15 +65,16 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                             <span>✓</span>
                             <div>
                                 <p className="font-medium text-primary text-sm">{user?.email}</p>
-                                <p className="text-xs text-muted capitalize">Connected via {user?.provider}</p>
+                                <p className="text-xs text-muted">Connected</p>
                             </div>
                         </div>
                         <button
                             onClick={handleLogout}
-                            className="w-full px-4 py-3 rounded-xl hover:bg-white/50 text-left transition-colors flex items-center gap-3 text-secondary"
+                            disabled={isLoading}
+                            className="w-full px-4 py-3 rounded-xl hover:bg-white/50 text-left transition-colors flex items-center gap-3 text-secondary disabled:opacity-50"
                         >
                             <span>👋</span>
-                            <span className="text-sm">Sign out</span>
+                            <span className="text-sm">{isLoading ? "Signing out..." : "Sign out"}</span>
                         </button>
                     </div>
                 </div>
@@ -135,6 +136,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                                 <button onClick={() => setShowDeleteConfirm(false)} className="btn-secondary flex-1">Cancel</button>
                                 <button
                                     onClick={() => {
+                                        // Note: This now only clears local cache, actual deletion would need API call
                                         localStorage.removeItem('moodly.entries.v2');
                                         window.location.reload();
                                     }}

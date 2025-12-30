@@ -1,16 +1,18 @@
 // FILE: src/pages/Calendar.tsx
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import PageLayout from '../components/layout/PageLayout';
-import { useEntriesStore } from '../store/useEntriesStore';
+import { useMoodEntriesStore } from '../store/useMoodEntriesStore';
+import { useInsightsStore } from '../store/useInsightsStore';
 import { DayDetailModal } from '../components/calendar/DayDetailModal';
-import type { Entry } from '../types/entry';
+import type { MoodEntry } from '../store/useMoodEntriesStore';
 
+// Darker mood colors for better contrast
 const MOOD_COLORS: Record<string, string> = {
-  heavy: "#D4C5D9",
-  low: "#B8C9D9",
-  neutral: "#E5D5C5",
-  warm: "#C5DBC5",
-  good: "#F5E5B5",
+  heavy: "#C4A5CC",   // Darker purple
+  low: "#98B5C9",     // Darker blue
+  neutral: "#D4C0A8", // Darker tan
+  warm: "#A5CBA5",    // Darker green
+  good: "#E5D090",    // Darker yellow
 };
 
 function getDaysInMonth(year: number, month: number) {
@@ -21,10 +23,24 @@ function getFirstDayOfMonth(year: number, month: number) {
   return new Date(year, month, 1).getDay();
 }
 
+// Helper to format date as LOCAL YYYY-MM-DD
+function formatLocalDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export default function Calendar() {
-  const entries = useEntriesStore((s) => s.entries);
+  const { entries, fetchEntries, deleteEntry } = useMoodEntriesStore();
+  const { refreshAll } = useInsightsStore();
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedDay, setSelectedDay] = useState<{ entries: Entry[]; date: Date } | null>(null);
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
+
+  // Fetch entries on mount
+  useEffect(() => {
+    fetchEntries();
+  }, [fetchEntries]);
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
@@ -34,21 +50,22 @@ export default function Calendar() {
   const title = currentMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-  // Map ALL entries by day (array per day)
-  const entriesByDay: Record<number, Entry[]> = {};
-  entries.forEach((e) => {
-    const d = new Date(e.createdAt);
-    if (d.getMonth() === month && d.getFullYear() === year) {
-      const day = d.getDate();
-      if (!entriesByDay[day]) entriesByDay[day] = [];
-      entriesByDay[day].push(e);
-    }
-  });
+  // Build LOCAL date map from entries (REQUIRED IMPLEMENTATION)
+  const entriesByDate = useMemo(() => {
+    const map: Record<string, MoodEntry[]> = {};
 
-  // Sort entries within each day by creation time
-  Object.values(entriesByDay).forEach((dayEntries) => {
-    dayEntries.sort((a, b) => a.createdAt - b.createdAt);
-  });
+    entries.forEach(entry => {
+      const dateKey = formatLocalDate(new Date(entry.createdAt));
+
+      if (!map[dateKey]) {
+        map[dateKey] = [];
+      }
+
+      map[dateKey].push(entry);
+    });
+
+    return map;
+  }, [entries]);
 
   const goToPrevMonth = () => {
     const prev = new Date(currentMonth);
@@ -65,6 +82,34 @@ export default function Calendar() {
   const today = new Date();
   const isToday = (day: number) =>
     day === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+
+  const handleDayClick = (dateKey: string, hasEntries: boolean) => {
+    if (!hasEntries) return;
+    setSelectedDateKey(dateKey);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedDateKey(null);
+  };
+
+  const handleDeleteEntry = async (id: number) => {
+    const success = await deleteEntry(id);
+    if (success) {
+      await refreshAll();
+
+      // Check if there are still entries for selected date
+      if (selectedDateKey) {
+        const remainingEntries = entriesByDate[selectedDateKey]?.filter(e => e.id !== id) || [];
+        if (remainingEntries.length === 0) {
+          setSelectedDateKey(null);
+        }
+      }
+    }
+  };
+
+  // Get selected entries from local map (DO NOT refetch)
+  const selectedEntries = selectedDateKey ? entriesByDate[selectedDateKey] ?? [] : [];
+  const selectedDate = selectedDateKey ? new Date(selectedDateKey + 'T00:00:00') : null;
 
   return (
     <PageLayout>
@@ -105,7 +150,9 @@ export default function Calendar() {
             {/* Days */}
             {Array.from({ length: daysInMonth }).map((_, i) => {
               const day = i + 1;
-              const dayEntries = entriesByDay[day] || [];
+              // Build LOCAL date key for this day
+              const dateKey = formatLocalDate(new Date(year, month, day));
+              const dayEntries = entriesByDate[dateKey] || [];
               const hasEntries = dayEntries.length > 0;
               const dayIsToday = isToday(day);
 
@@ -115,23 +162,23 @@ export default function Calendar() {
               return (
                 <button
                   key={day}
-                  onClick={() => hasEntries && setSelectedDay({ entries: dayEntries, date: new Date(year, month, day) })}
+                  onClick={() => handleDayClick(dateKey, hasEntries)}
                   disabled={!hasEntries}
                   className={`
-                    aspect-square rounded-xl flex flex-col items-center justify-center text-sm font-medium
-                    transition-all duration-200 relative
-                    ${dayIsToday ? "ring-2 ring-primary/30" : ""}
-                    ${hasEntries ? "hover:scale-105 cursor-pointer" : "cursor-default"}
+                    aspect-square rounded-xl flex flex-col items-center justify-center text-sm font-semibold
+                    transition-all duration-200 relative shadow-sm
+                    ${dayIsToday ? "ring-2 ring-primary ring-offset-1" : ""}
+                    ${hasEntries ? "hover:scale-105 cursor-pointer shadow-md" : "cursor-default"}
                   `}
                   style={{
-                    backgroundColor: primaryColor || "rgba(255,255,255,0.3)",
-                    color: hasEntries ? "rgba(45,45,45,0.7)" : "rgba(138,138,138,0.8)"
+                    backgroundColor: primaryColor || "rgba(255,255,255,0.4)",
+                    color: hasEntries ? "rgba(35,35,35,0.85)" : "rgba(120,120,120,0.7)"
                   }}
                 >
-                  {day}
+                  <span className="relative z-10">{day}</span>
                   {/* Show stacked dots if multiple entries */}
                   {dayEntries.length > 1 && (
-                    <div className="absolute bottom-1 flex gap-0.5">
+                    <div className="absolute bottom-1 flex gap-0.5 z-0">
                       {dayEntries.slice(0, 4).map((entry, idx) => (
                         <div
                           key={idx}
@@ -164,15 +211,15 @@ export default function Calendar() {
         </div>
       </div>
 
-      {/* Day Detail Modal */}
-      {selectedDay && (
+      {/* Day Detail Modal - uses local data, NO refetch */}
+      {selectedDateKey && selectedDate && selectedEntries.length > 0 && (
         <DayDetailModal
-          entries={selectedDay.entries}
-          date={selectedDay.date}
-          onClose={() => setSelectedDay(null)}
+          entries={selectedEntries}
+          date={selectedDate}
+          onClose={handleCloseModal}
+          onDelete={handleDeleteEntry}
         />
       )}
     </PageLayout>
   );
 }
-

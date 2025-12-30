@@ -1,12 +1,14 @@
 // FILE: src/components/insights/MiniCalendar.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
+import { useNavigate } from "react-router-dom";
 
+// Darker mood colors for better contrast
 const MOOD_COLORS: Record<string, string> = {
-    heavy: "#D4C5D9",
-    low: "#B8C9D9",
-    neutral: "#E5D5C5",
-    warm: "#C5DBC5",
-    good: "#F5E5B5",
+    heavy: "#C4A5CC",
+    low: "#98B5C9",
+    neutral: "#D4C0A8",
+    warm: "#A5CBA5",
+    good: "#E5D090",
 };
 
 function getDaysInMonth(year: number, month: number) {
@@ -18,7 +20,8 @@ function getFirstDayOfMonth(year: number, month: number) {
 }
 
 export function MiniCalendar() {
-    const entries = useEntriesStore((s) => s.entries);
+    const entries = useMoodEntriesStore((s) => s.entries);
+    const navigate = useNavigate();
 
     const now = new Date();
     const year = now.getFullYear();
@@ -40,16 +43,27 @@ export function MiniCalendar() {
 
     const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
+    // Navigate to full calendar page
+    const handleCalendarClick = () => {
+        navigate('/calendar');
+    };
+
     return (
-        <div className="glass-panel p-5">
-            <p className="text-xs uppercase tracking-[0.15em] text-muted/50 mb-4">
-                {monthName} {year}
-            </p>
+        <div
+            className="glass-panel p-5 cursor-pointer hover:bg-white/40 transition-colors"
+            onClick={handleCalendarClick}
+        >
+            <div className="flex items-center justify-between mb-4">
+                <p className="text-xs uppercase tracking-[0.15em] text-muted/70 font-medium">
+                    {monthName} {year}
+                </p>
+                <span className="text-xs text-primary/60">View Full →</span>
+            </div>
 
             {/* Week day headers */}
             <div className="grid grid-cols-7 gap-1 mb-2">
                 {weekDays.map((d, i) => (
-                    <div key={i} className="text-center text-[10px] text-muted/40">
+                    <div key={i} className="text-center text-[10px] text-muted/60 font-medium">
                         {d}
                     </div>
                 ))}
@@ -72,15 +86,18 @@ export function MiniCalendar() {
                         <div
                             key={day}
                             className={`
-                w-full aspect-square rounded-full flex items-center justify-center text-[10px]
-                ${isToday ? "ring-1 ring-ink/20" : ""}
-              `}
+                                w-full aspect-square rounded-full flex items-center justify-center text-[10px]
+                                ${isToday ? "ring-2 ring-primary/50 ring-offset-1" : ""}
+                                ${moodId ? "shadow-sm" : ""}
+                            `}
                             style={{
                                 backgroundColor: moodId ? MOOD_COLORS[moodId] : "transparent"
                             }}
                         >
                             {!moodId && (
-                                <span className="text-muted/30">{day}</span>
+                                <span className={`${isToday ? "text-primary font-bold" : "text-muted/40"}`}>
+                                    {day}
+                                </span>
                             )}
                         </div>
                     );

@@ -1,13 +1,5 @@
 // FILE: src/components/insights/WeeklyReport.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
-
-const MOOD_LABELS: Record<string, string> = {
-    heavy: "heavy",
-    low: "low",
-    neutral: "neutral",
-    warm: "warm",
-    good: "good",
-};
+import { useInsightsStore } from "../../store/useInsightsStore";
 
 const MOOD_INSIGHTS: Record<string, string> = {
     heavy: "This week had some heavy moments. Remember to be gentle with yourself.",
@@ -18,17 +10,11 @@ const MOOD_INSIGHTS: Record<string, string> = {
 };
 
 export function WeeklyReport() {
-    const entries = useEntriesStore((s) => s.entries);
+    const weeklyData = useInsightsStore((s) => s.weeklyData);
+    const totalEntries = useInsightsStore((s) => s.totalEntries);
 
-    // Get entries from this week
-    const now = new Date();
-    const weekAgo = new Date(now);
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    weekAgo.setHours(0, 0, 0, 0);
-
-    const weekEntries = entries.filter((e) => e.createdAt >= weekAgo.getTime());
-
-    if (weekEntries.length === 0) {
+    // Only show empty state when total_entries === 0
+    if (totalEntries === 0 || weeklyData.length === 0) {
         return (
             <div className="glass-panel p-5">
                 <p className="text-xs uppercase tracking-[0.15em] text-muted/50 mb-3">
@@ -39,15 +25,10 @@ export function WeeklyReport() {
         );
     }
 
-    // Find most common mood
-    const moodCounts: Record<string, number> = {};
-    weekEntries.forEach((e) => {
-        moodCounts[e.moodId] = (moodCounts[e.moodId] || 0) + 1;
-    });
-
-    const dominantMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0][0];
-    const totalDays = weekEntries.length;
-    const insight = MOOD_INSIGHTS[dominantMood] || "Keep noting your feelings.";
+    // Find dominant mood from weekly data
+    const sortedMoods = [...weeklyData].sort((a, b) => b.count - a.count);
+    const dominantMood = sortedMoods[0];
+    const insight = MOOD_INSIGHTS[dominantMood.moodId] || "Keep noting your feelings.";
 
     return (
         <div className="glass-panel p-5">
@@ -56,8 +37,8 @@ export function WeeklyReport() {
             </p>
 
             <p className="text-sm text-ink/80 leading-relaxed mb-3">
-                You checked in <span className="font-medium">{totalDays} {totalDays === 1 ? "day" : "days"}</span> this week.
-                Most often feeling <span className="font-medium">{MOOD_LABELS[dominantMood]}</span>.
+                You checked in <span className="font-medium">{totalEntries} {totalEntries === 1 ? "day" : "days"}</span> this week.
+                Most often feeling <span className="font-medium">{dominantMood.moodName}</span>.
             </p>
 
             <p className="text-sm text-muted/70 italic">

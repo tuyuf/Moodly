@@ -1,5 +1,5 @@
 // FILE: src/components/moments/EntryCard.tsx
-import type { Entry } from "../../types/entry";
+import type { MoodEntry } from "../../store/useMoodEntriesStore";
 import { REASON_OPTIONS } from "../../types/entry";
 
 const MOOD_COLORS: Record<string, string> = {
@@ -19,8 +19,8 @@ const MOOD_LABELS: Record<string, string> = {
 };
 
 interface Props {
-    entry: Entry;
-    onDelete?: (id: string) => void;
+    entry: MoodEntry;
+    onDelete?: (id: number) => void;
 }
 
 export function EntryCard({ entry, onDelete }: Props) {

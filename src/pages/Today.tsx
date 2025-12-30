@@ -1,6 +1,5 @@
 // FILE: src/pages/Today.tsx
 import React, { useState, useEffect } from "react";
-import { v4 as uuid } from "uuid";
 import PageLayout from "../components/layout/PageLayout";
 import { MoodIconRow } from "../components/landing/MoodIconRow";
 import { EmotionalMirror } from "../components/landing/EmotionalMirror";
@@ -11,17 +10,26 @@ import { MoodPieChart } from "../components/landing/MoodPieChart";
 import { RecentMoments } from "../components/landing/RecentMoments";
 import { SpotlightOverlay } from "../components/onboarding/SpotlightOverlay";
 import { useMoodStore } from "../store/useMoodStore";
-import { useEntriesStore } from "../store/useEntriesStore";
+import { useMoodEntriesStore } from "../store/useMoodEntriesStore";
+import { useInsightsStore } from "../store/useInsightsStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useOnboardingStore } from "../store/useOnboardingStore";
 
 const Today: React.FC = () => {
   const { selectedMoodId, selectedReasons, reflection, reset } = useMoodStore();
-  const addEntry = useEntriesStore((s) => s.addEntry);
-  const entries = useEntriesStore((s) => s.entries);
+  const { saveMood, isSaving, fetchEntries, entries, error: saveError, clearError } = useMoodEntriesStore();
+  const { refreshAll } = useInsightsStore();
   const { isAuthenticated } = useAuthStore();
   const { hasCompletedOnboarding, startOnboarding, completeOnboarding, nextStep, currentStep, isOnboardingActive } = useOnboardingStore();
   const [saved, setSaved] = useState(false);
+
+  // Fetch entries on mount
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchEntries();
+      refreshAll();
+    }
+  }, [isAuthenticated, fetchEntries, refreshAll]);
 
   // First-time detection: no entries = new user
   const isFirstTimeUser = entries.length === 0;
@@ -40,28 +48,35 @@ const Today: React.FC = () => {
     }
   }, [isFirstTimeUser, hasCompletedOnboarding, isAuthenticated, startOnboarding]);
 
-  // Handle save
-  const handleSave = () => {
-    if (!selectedMoodId) return;
-
-    addEntry({
-      id: uuid(),
-      moodId: selectedMoodId,
-      reasons: selectedReasons,
-      reflection: reflection || "",
-      createdAt: Date.now(),
-    });
-    setSaved(true);
-
-    // Complete onboarding on first successful save
-    if (isOnboardingActive) {
-      completeOnboarding();
+  // Clear error when mood changes
+  useEffect(() => {
+    if (saveError) {
+      clearError();
     }
+  }, [selectedMoodId, selectedReasons, reflection]);
 
-    setTimeout(() => {
-      reset();
-      setSaved(false);
-    }, 1500);
+  // Handle save
+  const handleSave = async () => {
+    if (!selectedMoodId || isSaving) return;
+
+    const success = await saveMood(selectedMoodId, reflection || "", selectedReasons);
+
+    if (success) {
+      setSaved(true);
+
+      // Complete onboarding on first successful save
+      if (isOnboardingActive) {
+        completeOnboarding();
+      }
+
+      // Refresh insights data after save completes
+      await refreshAll();
+
+      setTimeout(() => {
+        reset();
+        setSaved(false);
+      }, 1500);
+    }
   };
 
   // Handle mood selection - advance onboarding if active
@@ -125,12 +140,19 @@ const Today: React.FC = () => {
               </div>
             )}
 
+            {/* Error message */}
+            {saveError && (
+              <div className="mt-4 p-3 rounded-xl bg-orange-50 border border-orange-200 animate-fade-in">
+                <p className="text-sm text-orange-700">{saveError}</p>
+              </div>
+            )}
+
             {/* Save Button - Spotlight Target */}
             {showDetailSections && (
               <div id="onboarding-save" className="mt-6 animate-slide-up" style={{ animationDelay: "0.3s" }}>
                 <button
                   onClick={handleSave}
-                  disabled={saved || !selectedMoodId}
+                  disabled={saved || !selectedMoodId || isSaving}
                   className={`w-full transition-all duration-300 ${saved ? "btn-secondary" : "btn-primary"}`}
                 >
                   {saved ? (
@@ -140,6 +162,8 @@ const Today: React.FC = () => {
                       </svg>
                       Saved
                     </span>
+                  ) : isSaving ? (
+                    "Saving..."
                   ) : (
                     "Save this moment"
                   )}

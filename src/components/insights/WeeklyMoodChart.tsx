@@ -1,13 +1,14 @@
 // FILE: src/components/insights/WeeklyMoodChart.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
-import type { Entry } from "../../types/entry";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
+import type { MoodEntry } from "../../store/useMoodEntriesStore";
 
+// Darker mood colors for better contrast
 const MOOD_COLORS: Record<string, string> = {
-    heavy: "#D4C5D9",
-    low: "#B8C9D9",
-    neutral: "#E5D5C5",
-    warm: "#C5DBC5",
-    good: "#F5E5B5",
+    heavy: "#C4A5CC",   // Darker purple
+    low: "#98B5C9",     // Darker blue
+    neutral: "#D4C0A8", // Darker tan
+    warm: "#A5CBA5",    // Darker green
+    good: "#E5D090",    // Darker yellow
 };
 
 const MOOD_LEVELS: Record<string, number> = {
@@ -23,7 +24,7 @@ interface Props {
 }
 
 export function WeeklyMoodChart({ compact = false }: Props) {
-    const getEntriesForDate = useEntriesStore((s) => s.getEntriesForDate);
+    const getEntriesForDate = useMoodEntriesStore((s) => s.getEntriesForDate);
 
     // Generate last 7 days
     const lastSevenDays = Array.from({ length: 7 }).map((_, i) => {
@@ -33,10 +34,11 @@ export function WeeklyMoodChart({ compact = false }: Props) {
         return d;
     });
 
-    const chartHeight = compact ? "h-16" : "h-28";
+    // Increased chart height (+40%)
+    const chartHeight = compact ? "h-24" : "h-40";
 
     // Calculate average mood level for a list of entries
-    const getAverageMoodLevel = (entries: Entry[]) => {
+    const getAverageMoodLevel = (entries: MoodEntry[]) => {
         if (entries.length === 0) return 0;
         const sum = entries.reduce((acc, e) => acc + (MOOD_LEVELS[e.moodId] || 3), 0);
         return sum / entries.length;
@@ -45,13 +47,13 @@ export function WeeklyMoodChart({ compact = false }: Props) {
     return (
         <div className={compact ? "" : "glass-panel p-5"}>
             {!compact && (
-                <p className="text-xs uppercase tracking-[0.15em] text-muted/50 mb-4">
+                <p className="text-xs uppercase tracking-[0.15em] text-muted/70 mb-4 font-medium">
                     This Week
                 </p>
             )}
 
-            {/* Chart container */}
-            <div className={`flex items-end justify-between gap-2 ${chartHeight}`}>
+            {/* Chart container - increased height + better background */}
+            <div className={`flex items-end justify-between gap-2 ${chartHeight} bg-white/20 rounded-xl p-3`}>
                 {lastSevenDays.map((date, i) => {
                     const entries = getEntriesForDate(date);
                     const dayName = date.toLocaleDateString('en-US', { weekday: 'narrow' });
@@ -64,10 +66,10 @@ export function WeeklyMoodChart({ compact = false }: Props) {
                             {/* Bar - stacked segments for multiple entries */}
                             <div className="w-full flex-1 flex items-end justify-center">
                                 <div
-                                    className={`w-full max-w-[20px] rounded-full transition-all duration-500 overflow-hidden flex flex-col-reverse ${!hasEntries ? "border border-dashed border-muted/20" : ""}`}
+                                    className={`w-full max-w-[24px] rounded-full transition-all duration-500 overflow-hidden flex flex-col-reverse shadow-sm ${!hasEntries ? "border-2 border-dashed border-muted/30" : ""}`}
                                     style={{
                                         height: height,
-                                        minHeight: "6px"
+                                        minHeight: "8px"
                                     }}
                                 >
                                     {/* Stacked mood segments */}
@@ -76,8 +78,8 @@ export function WeeklyMoodChart({ compact = false }: Props) {
                                             key={idx}
                                             className="w-full flex-1"
                                             style={{
-                                                backgroundColor: MOOD_COLORS[entry.moodId] || "#E5D5C5",
-                                                minHeight: entries.length > 1 ? "4px" : undefined
+                                                backgroundColor: MOOD_COLORS[entry.moodId] || "#D4C0A8",
+                                                minHeight: entries.length > 1 ? "6px" : undefined
                                             }}
                                         />
                                     ))}
@@ -85,9 +87,9 @@ export function WeeklyMoodChart({ compact = false }: Props) {
                             </div>
                             {/* Day label with entry count indicator */}
                             <div className="flex flex-col items-center">
-                                <span className="text-[10px] text-muted/50">{dayName}</span>
+                                <span className="text-xs text-secondary font-medium">{dayName}</span>
                                 {entries.length > 1 && (
-                                    <span className="text-[8px] text-muted/40">{entries.length}</span>
+                                    <span className="text-[9px] text-muted">{entries.length}</span>
                                 )}
                             </div>
                         </div>
@@ -97,4 +99,3 @@ export function WeeklyMoodChart({ compact = false }: Props) {
         </div>
     );
 }
-

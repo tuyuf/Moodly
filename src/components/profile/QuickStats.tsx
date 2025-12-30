@@ -1,11 +1,11 @@
 // FILE: src/components/profile/QuickStats.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
+import { useInsightsStore } from "../../store/useInsightsStore";
 
 export function QuickStats() {
-    const entries = useEntriesStore((s) => s.entries);
-    const getStreak = useEntriesStore((s) => s.getStreak);
+    const entries = useMoodEntriesStore((s) => s.entries);
+    const streak = useInsightsStore((s) => s.streak);
 
-    const streak = getStreak();
     const totalEntries = entries.length;
     const daysJournaling = entries.length > 0
         ? Math.ceil((Date.now() - entries[0].createdAt) / (1000 * 60 * 60 * 24))

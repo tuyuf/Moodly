@@ -1,5 +1,5 @@
 // FILE: src/components/landing/MoodPieChart.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
 import { useState } from "react";
 
 const MOOD_COLORS: Record<string, string> = {
@@ -27,7 +27,7 @@ interface PieSlice {
 }
 
 export function MoodPieChart() {
-    const getEntriesThisWeek = useEntriesStore((s) => s.getEntriesThisWeek);
+    const getEntriesThisWeek = useMoodEntriesStore((s) => s.getEntriesThisWeek);
     const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
 
     const weekEntries = getEntriesThisWeek();

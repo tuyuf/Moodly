@@ -1,62 +1,127 @@
 // FILE: src/store/useAuthStore.ts
 import { create } from 'zustand';
-
-const STORAGE_KEY = 'moodly.auth.v1';
+import { loginApi, registerApi, fetchMeApi, logoutApi } from '../api/auth';
+import { getStoredToken, setStoredToken, clearStoredToken, setOnUnauthorized, parseApiError } from '../api/client';
 
 interface User {
-    id: string;
+    id: number;
     name: string;
     email: string;
-    avatar?: string;
-    provider: 'google' | 'apple' | 'email';
 }
 
 interface AuthState {
     user: User | null;
     isAuthenticated: boolean;
-    login: (user: User) => void;
-    logout: () => void;
-}
-
-// Load auth state from localStorage
-function loadAuthState(): { user: User | null } {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-            const parsed = JSON.parse(stored);
-            return { user: parsed.user || null };
-        }
-    } catch {
-        // Silent fail
-    }
-    return { user: null };
-}
-
-// Persist auth state
-function persistAuth(user: User | null) {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ user }));
-    } catch {
-        // Silent fail
-    }
+    isLoading: boolean;
+    isInitialized: boolean;
+    error: string | null;
+    validationErrors: Record<string, string[]>;
+    login: (email: string, password: string) => Promise<boolean>;
+    register: (name: string, email: string, password: string) => Promise<boolean>;
+    logout: () => Promise<void>;
+    fetchMe: () => Promise<void>;
+    clearError: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => {
-    const initial = typeof window === 'undefined' ? { user: null } : loadAuthState();
+    // Set up 401 handler
+    setOnUnauthorized(() => {
+        set({ user: null, isAuthenticated: false });
+        // Navigate will be handled by ProtectedRoute
+    });
 
     return {
-        user: initial.user,
-        isAuthenticated: !!initial.user,
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        isInitialized: false,
+        error: null,
+        validationErrors: {},
 
-        login: (user) => {
-            persistAuth(user);
-            set({ user, isAuthenticated: true });
+        login: async (email, password) => {
+            set({ isLoading: true, error: null, validationErrors: {} });
+            try {
+                const response = await loginApi(email, password);
+                setStoredToken(response.token);
+                set({
+                    user: response.user,
+                    isAuthenticated: true,
+                    isLoading: false,
+                });
+                return true;
+            } catch (err) {
+                const apiError = parseApiError(err);
+                set({
+                    isLoading: false,
+                    error: apiError.message,
+                    validationErrors: apiError.errors || {},
+                });
+                return false;
+            }
         },
 
-        logout: () => {
-            persistAuth(null);
-            set({ user: null, isAuthenticated: false });
+        register: async (name, email, password) => {
+            set({ isLoading: true, error: null, validationErrors: {} });
+            try {
+                const response = await registerApi(name, email, password);
+                setStoredToken(response.token);
+                set({
+                    user: response.user,
+                    isAuthenticated: true,
+                    isLoading: false,
+                });
+                return true;
+            } catch (err) {
+                const apiError = parseApiError(err);
+                set({
+                    isLoading: false,
+                    error: apiError.message,
+                    validationErrors: apiError.errors || {},
+                });
+                return false;
+            }
         },
+
+        logout: async () => {
+            set({ isLoading: true });
+            await logoutApi();
+            clearStoredToken();
+            set({
+                user: null,
+                isAuthenticated: false,
+                isLoading: false,
+                error: null,
+                validationErrors: {},
+            });
+        },
+
+        fetchMe: async () => {
+            const token = getStoredToken();
+            if (!token) {
+                set({ isInitialized: true });
+                return;
+            }
+
+            set({ isLoading: true });
+            try {
+                const user = await fetchMeApi();
+                set({
+                    user,
+                    isAuthenticated: true,
+                    isLoading: false,
+                    isInitialized: true,
+                });
+            } catch {
+                clearStoredToken();
+                set({
+                    user: null,
+                    isAuthenticated: false,
+                    isLoading: false,
+                    isInitialized: true,
+                });
+            }
+        },
+
+        clearError: () => set({ error: null, validationErrors: {} }),
     };
 });
-

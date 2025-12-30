@@ -1,5 +1,5 @@
 // FILE: src/components/landing/QuickSummary.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
 import { Link } from "react-router-dom";
 
 const MOOD_COLORS: Record<string, string> = {
@@ -45,7 +45,7 @@ function getEmotionalSummary(dominantMood: string, entryCount: number): string {
 }
 
 export function QuickSummary() {
-    const getEntriesThisWeek = useEntriesStore((s) => s.getEntriesThisWeek);
+    const getEntriesThisWeek = useMoodEntriesStore((s) => s.getEntriesThisWeek);
 
     const weekEntries = getEntriesThisWeek();
 
@@ -108,4 +108,3 @@ export function QuickSummary() {
         </Link>
     );
 }
-

@@ -1,5 +1,5 @@
 // FILE: src/pages/Register.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 
@@ -11,15 +11,28 @@ interface FormErrors {
 }
 
 const Register: React.FC = () => {
-    const { login } = useAuthStore();
+    const { register, isLoading, error, validationErrors, isAuthenticated, clearError } = useAuthStore();
     const navigate = useNavigate();
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [errors, setErrors] = useState<FormErrors>({});
-    const [isLoading, setIsLoading] = useState(false);
+    const [localErrors, setLocalErrors] = useState<FormErrors>({});
+
+    // Redirect if already authenticated
+    useEffect(() => {
+        if (isAuthenticated) {
+            navigate("/", { replace: true });
+        }
+    }, [isAuthenticated, navigate]);
+
+    // Clear API errors when inputs change
+    useEffect(() => {
+        if (error || Object.keys(validationErrors).length > 0) {
+            clearError();
+        }
+    }, [name, email, password, confirmPassword]);
 
     const validateForm = (): boolean => {
         const newErrors: FormErrors = {};
@@ -46,7 +59,7 @@ const Register: React.FC = () => {
             newErrors.confirmPassword = "Passwords don't match";
         }
 
-        setErrors(newErrors);
+        setLocalErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
@@ -55,21 +68,15 @@ const Register: React.FC = () => {
 
         if (!validateForm()) return;
 
-        setIsLoading(true);
+        const success = await register(name.trim(), email.trim(), password);
+        if (success) {
+            navigate("/", { replace: true });
+        }
+    };
 
-        // Simulate registration delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Auto-login after registration
-        login({
-            id: `user-${Date.now()}`,
-            name: name.trim(),
-            email: email.trim(),
-            provider: "email"
-        });
-
-        // Redirect to Today page - onboarding will trigger automatically
-        navigate("/");
+    const getFieldError = (field: keyof FormErrors): string | undefined => {
+        // Prioritize local validation errors, then API errors
+        return localErrors[field] || validationErrors[field]?.[0];
     };
 
     return (
@@ -92,6 +99,13 @@ const Register: React.FC = () => {
                     <p className="text-secondary text-sm mt-1">A private place for your reflections</p>
                 </div>
 
+                {/* Error message */}
+                {error && !getFieldError('email') && !getFieldError('password') && (
+                    <div className="w-full max-w-sm mb-4 p-3 rounded-xl bg-orange-50 border border-orange-200 animate-fade-in">
+                        <p className="text-sm text-orange-700">{error}</p>
+                    </div>
+                )}
+
                 {/* Register form */}
                 <form onSubmit={handleSubmit} className="w-full max-w-sm animate-fade-in" style={{ animationDelay: "0.1s" }}>
                     <div className="space-y-4">
@@ -100,12 +114,12 @@ const Register: React.FC = () => {
                             <input
                                 type="text"
                                 value={name}
-                                onChange={(e) => { setName(e.target.value); setErrors(prev => ({ ...prev, name: undefined })); }}
+                                onChange={(e) => { setName(e.target.value); setLocalErrors(prev => ({ ...prev, name: undefined })); }}
                                 placeholder="Your name"
-                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${errors.name ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
+                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${getFieldError('name') ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
                                 disabled={isLoading}
                             />
-                            {errors.name && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{errors.name}</p>}
+                            {getFieldError('name') && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{getFieldError('name')}</p>}
                         </div>
 
                         {/* Email */}
@@ -113,12 +127,12 @@ const Register: React.FC = () => {
                             <input
                                 type="email"
                                 value={email}
-                                onChange={(e) => { setEmail(e.target.value); setErrors(prev => ({ ...prev, email: undefined })); }}
+                                onChange={(e) => { setEmail(e.target.value); setLocalErrors(prev => ({ ...prev, email: undefined })); }}
                                 placeholder="Email address"
-                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${errors.email ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
+                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${getFieldError('email') ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
                                 disabled={isLoading}
                             />
-                            {errors.email && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{errors.email}</p>}
+                            {getFieldError('email') && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{getFieldError('email')}</p>}
                         </div>
 
                         {/* Password */}
@@ -126,12 +140,12 @@ const Register: React.FC = () => {
                             <input
                                 type="password"
                                 value={password}
-                                onChange={(e) => { setPassword(e.target.value); setErrors(prev => ({ ...prev, password: undefined })); }}
+                                onChange={(e) => { setPassword(e.target.value); setLocalErrors(prev => ({ ...prev, password: undefined })); }}
                                 placeholder="Password"
-                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${errors.password ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
+                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${getFieldError('password') ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
                                 disabled={isLoading}
                             />
-                            {errors.password && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{errors.password}</p>}
+                            {getFieldError('password') && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{getFieldError('password')}</p>}
                         </div>
 
                         {/* Confirm Password */}
@@ -139,12 +153,12 @@ const Register: React.FC = () => {
                             <input
                                 type="password"
                                 value={confirmPassword}
-                                onChange={(e) => { setConfirmPassword(e.target.value); setErrors(prev => ({ ...prev, confirmPassword: undefined })); }}
+                                onChange={(e) => { setConfirmPassword(e.target.value); setLocalErrors(prev => ({ ...prev, confirmPassword: undefined })); }}
                                 placeholder="Confirm password"
-                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${errors.confirmPassword ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
+                                className={`w-full px-4 py-3 rounded-xl bg-white/80 border ${getFieldError('confirmPassword') ? 'border-orange-300' : 'border-primary/10'} text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all`}
                                 disabled={isLoading}
                             />
-                            {errors.confirmPassword && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{errors.confirmPassword}</p>}
+                            {getFieldError('confirmPassword') && <p className="text-sm text-orange-600/80 mt-1.5 ml-1">{getFieldError('confirmPassword')}</p>}
                         </div>
                     </div>
 

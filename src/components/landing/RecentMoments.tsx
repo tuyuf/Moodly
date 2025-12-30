@@ -1,5 +1,5 @@
 // FILE: src/components/landing/RecentMoments.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useMoodEntriesStore } from "../../store/useMoodEntriesStore";
 import { Link } from "react-router-dom";
 
 const MOOD_COLORS: Record<string, string> = {
@@ -19,7 +19,6 @@ const MOOD_LABELS: Record<string, string> = {
 };
 
 function formatTime(timestamp: number): string {
-    const date = new Date(timestamp);
     const now = new Date();
     const diffMs = now.getTime() - timestamp;
     const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
@@ -29,14 +28,14 @@ function formatTime(timestamp: number): string {
     } else if (diffDays === 1) {
         return "Yesterday";
     } else if (diffDays < 7) {
-        return date.toLocaleDateString(undefined, { weekday: "long" });
+        return new Date(timestamp).toLocaleDateString(undefined, { weekday: "long" });
     } else {
-        return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        return new Date(timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     }
 }
 
 export function RecentMoments() {
-    const getRecentEntries = useEntriesStore((s) => s.getRecentEntries);
+    const getRecentEntries = useMoodEntriesStore((s) => s.getRecentEntries);
     const recentEntries = getRecentEntries(3);
 
     if (recentEntries.length === 0) return null;

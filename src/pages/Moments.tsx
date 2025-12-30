@@ -1,12 +1,27 @@
 // FILE: src/pages/Moments.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageLayout from "../components/layout/PageLayout";
 import { EntryCard } from "../components/moments/EntryCard";
-import { useEntriesStore } from "../store/useEntriesStore";
+import { useMoodEntriesStore } from "../store/useMoodEntriesStore";
+import { useInsightsStore } from "../store/useInsightsStore";
 
 export default function Moments() {
-  const { entries, deleteEntry } = useEntriesStore();
+  const { entries, fetchEntries, deleteEntry, isLoading } = useMoodEntriesStore();
+  const { refreshAll } = useInsightsStore();
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Fetch entries on mount
+  useEffect(() => {
+    fetchEntries();
+  }, [fetchEntries]);
+
+  // Handle delete with refresh
+  const handleDelete = async (id: number) => {
+    const success = await deleteEntry(id);
+    if (success) {
+      await refreshAll();
+    }
+  };
 
   // Filter and sort entries
   const filteredEntries = entries
@@ -52,8 +67,15 @@ export default function Moments() {
           </svg>
         </div>
 
+        {/* Loading state */}
+        {isLoading && (
+          <div className="text-center py-4">
+            <p className="text-sm text-muted">Loading moments...</p>
+          </div>
+        )}
+
         {/* Entries list */}
-        {filteredEntries.length === 0 ? (
+        {!isLoading && filteredEntries.length === 0 ? (
           <div className="glass-panel p-8 text-center">
             <p className="text-muted">
               {searchQuery ? "No entries match your search." : "No moments yet. Start journaling!"}
@@ -63,7 +85,7 @@ export default function Moments() {
           <div className="space-y-3">
             {filteredEntries.map((entry, i) => (
               <div key={entry.id} className={`animate-fade-in stagger-${Math.min(i + 1, 5)}`}>
-                <EntryCard entry={entry} onDelete={deleteEntry} />
+                <EntryCard entry={entry} onDelete={handleDelete} />
               </div>
             ))}
           </div>

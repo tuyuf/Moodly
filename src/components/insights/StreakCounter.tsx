@@ -1,9 +1,8 @@
 // FILE: src/components/insights/StreakCounter.tsx
-import { useEntriesStore } from "../../store/useEntriesStore";
+import { useInsightsStore } from "../../store/useInsightsStore";
 
 export function StreakCounter() {
-    const getStreak = useEntriesStore((s) => s.getStreak);
-    const streak = getStreak();
+    const streak = useInsightsStore((s) => s.streak);
 
     return (
         <div className="glass-panel p-5 text-center">
@@ -12,11 +11,13 @@ export function StreakCounter() {
                 <span className="font-serif-display text-4xl text-primary">{streak}</span>
                 <span className="text-secondary text-sm">{streak === 1 ? "day" : "days"}</span>
             </div>
-            {streak > 0 && (
-                <p className="text-sm text-muted mt-2">
-                    {streak >= 7 ? "Amazing consistency!" : "Keep it going!"}
-                </p>
-            )}
+            <p className="text-sm text-muted mt-2">
+                {streak === 0
+                    ? "Start your streak today!"
+                    : streak >= 7
+                        ? "Amazing consistency!"
+                        : "Keep it going!"}
+            </p>
         </div>
     );
 }

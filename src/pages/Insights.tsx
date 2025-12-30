@@ -1,4 +1,5 @@
 // FILE: src/pages/Insights.tsx
+import { useEffect } from 'react';
 import PageLayout from '../components/layout/PageLayout';
 import { WeeklyMoodChart } from '../components/insights/WeeklyMoodChart';
 import { MoodCount } from '../components/insights/MoodCount';
@@ -6,9 +7,20 @@ import { MiniCalendar } from '../components/insights/MiniCalendar';
 import { WeeklyReport } from '../components/insights/WeeklyReport';
 import { StreakCounter } from '../components/insights/StreakCounter';
 import { TopReasons } from '../components/insights/TopReasons';
+import { useInsightsStore } from '../store/useInsightsStore';
+import { useMoodEntriesStore } from '../store/useMoodEntriesStore';
 import { Link } from 'react-router-dom';
 
 export default function Insights() {
+    const { refreshAll, isLoading } = useInsightsStore();
+    const { fetchEntries } = useMoodEntriesStore();
+
+    // Fetch all data on mount
+    useEffect(() => {
+        refreshAll();
+        fetchEntries();
+    }, [refreshAll, fetchEntries]);
+
     return (
         <PageLayout>
             <div className="px-5 py-8 flex flex-col gap-5">
@@ -16,6 +28,13 @@ export default function Insights() {
                     <h1 className="font-serif-display text-2xl text-primary">Insights</h1>
                     <p className="text-sm text-secondary mt-1">Patterns in your emotional journey</p>
                 </header>
+
+                {/* Loading indicator */}
+                {isLoading && (
+                    <div className="text-center py-2">
+                        <p className="text-sm text-muted">Refreshing insights...</p>
+                    </div>
+                )}
 
                 {/* Streak Counter */}
                 <StreakCounter />
@@ -50,5 +69,3 @@ export default function Insights() {
         </PageLayout>
     );
 }
-
-
