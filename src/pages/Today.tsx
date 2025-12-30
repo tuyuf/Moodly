@@ -1,53 +1,174 @@
-import React, { useState } from "react";
+// FILE: src/pages/Today.tsx
+import React, { useState, useEffect } from "react";
+import { v4 as uuid } from "uuid";
 import PageLayout from "../components/layout/PageLayout";
-import { HeroSection } from "../components/landing/HeroSection";
 import { MoodIconRow } from "../components/landing/MoodIconRow";
+import { EmotionalMirror } from "../components/landing/EmotionalMirror";
+import { GuidedReflection } from "../components/landing/GuidedReflection";
+import { ReasonTags } from "../components/landing/ReasonTags";
+import { QuickSummary } from "../components/landing/QuickSummary";
+import { MoodPieChart } from "../components/landing/MoodPieChart";
+import { RecentMoments } from "../components/landing/RecentMoments";
+import { SpotlightOverlay } from "../components/onboarding/SpotlightOverlay";
+import { useMoodStore } from "../store/useMoodStore";
+import { useEntriesStore } from "../store/useEntriesStore";
+import { useAuthStore } from "../store/useAuthStore";
+import { useOnboardingStore } from "../store/useOnboardingStore";
 
 const Today: React.FC = () => {
-  const [showReflection, setShowReflection] = useState(false);
-  const [reflection, setReflection] = useState("");
+  const { selectedMoodId, selectedReasons, reflection, reset } = useMoodStore();
+  const addEntry = useEntriesStore((s) => s.addEntry);
+  const entries = useEntriesStore((s) => s.entries);
+  const { isAuthenticated } = useAuthStore();
+  const { hasCompletedOnboarding, startOnboarding, completeOnboarding, nextStep, currentStep, isOnboardingActive } = useOnboardingStore();
+  const [saved, setSaved] = useState(false);
+
+  // First-time detection: no entries = new user
+  const isFirstTimeUser = entries.length === 0;
+
+  // Auto-expand for first-time users OR when mood is selected
+  const showDetailSections = isFirstTimeUser || !!selectedMoodId;
+
+  // Start onboarding for first-time users who haven't completed it
+  useEffect(() => {
+    if (isFirstTimeUser && !hasCompletedOnboarding && isAuthenticated) {
+      // Small delay to let the page render first
+      const timer = setTimeout(() => {
+        startOnboarding();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isFirstTimeUser, hasCompletedOnboarding, isAuthenticated, startOnboarding]);
+
+  // Handle save
+  const handleSave = () => {
+    if (!selectedMoodId) return;
+
+    addEntry({
+      id: uuid(),
+      moodId: selectedMoodId,
+      reasons: selectedReasons,
+      reflection: reflection || "",
+      createdAt: Date.now(),
+    });
+    setSaved(true);
+
+    // Complete onboarding on first successful save
+    if (isOnboardingActive) {
+      completeOnboarding();
+    }
+
+    setTimeout(() => {
+      reset();
+      setSaved(false);
+    }, 1500);
+  };
+
+  // Handle mood selection - advance onboarding if active
+  useEffect(() => {
+    if (isOnboardingActive && selectedMoodId && currentStep === 'mood') {
+      nextStep();
+    }
+  }, [selectedMoodId, isOnboardingActive, currentStep, nextStep]);
+
+  // Get greeting based on time of day
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  };
 
   return (
     <PageLayout>
-      {/* HERO */}
-      <HeroSection
-        onOpenReflection={() => setShowReflection(true)}
-      />
+      <div className="px-5 py-6 flex flex-col gap-5">
 
-      {/* MOOD */}
-      <section className="mt-10 px-6">
-        <MoodIconRow />
-      </section>
+        {/* Hero Card - Daily Reflection */}
+        <section className="glass-panel-strong p-6 animate-fade-in overflow-hidden relative">
+          {/* Decorative gradient orbs */}
+          <div className="absolute -top-20 -right-20 w-40 h-40 rounded-full bg-gradient-to-br from-yellow-200/30 to-orange-200/20 blur-3xl" />
+          <div className="absolute -bottom-16 -left-16 w-32 h-32 rounded-full bg-gradient-to-tr from-purple-200/30 to-pink-200/20 blur-3xl" />
 
-      {/* REFLECTION */}
-      {showReflection && (
-        <section className="mt-10 px-6">
-          <textarea
-            value={reflection}
-            onChange={(e) => setReflection(e.target.value)}
-            placeholder="If you'd like, say more..."
-            className="
-              w-full
-              resize-none
-              rounded-3xl
-              bg-[#F1EEE9]
-              px-6
-              py-5
-              text-neutral-700
-              placeholder-neutral-400
-              focus:outline-none
-              min-h-[96px]
-            "
-          />
+          <div className="relative">
+            {/* Header */}
+            <div className="mb-6">
+              <p className="text-sm text-secondary mb-1 animate-fade-in">{getGreeting()} ✨</p>
+              <h1 className="font-serif-display text-2xl leading-tight text-primary">
+                How are you feeling<br />
+                <span className="italic">right now?</span>
+              </h1>
+            </div>
+
+            {/* Mood Selection - Spotlight Target */}
+            <div id="onboarding-mood" className="py-4">
+              <MoodIconRow />
+            </div>
+
+            {/* Emotional Mirror - animated entrance */}
+            {showDetailSections && selectedMoodId && (
+              <div className="mt-4 animate-slide-up">
+                <EmotionalMirror />
+              </div>
+            )}
+
+            {/* Reason Tags - Spotlight Target */}
+            {showDetailSections && (
+              <div id="onboarding-reasons" className="mt-5 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+                <ReasonTags />
+              </div>
+            )}
+
+            {/* Guided Reflection - Spotlight Target */}
+            {showDetailSections && (
+              <div id="onboarding-reflection" className="mt-5 animate-slide-up" style={{ animationDelay: "0.2s" }}>
+                <GuidedReflection />
+              </div>
+            )}
+
+            {/* Save Button - Spotlight Target */}
+            {showDetailSections && (
+              <div id="onboarding-save" className="mt-6 animate-slide-up" style={{ animationDelay: "0.3s" }}>
+                <button
+                  onClick={handleSave}
+                  disabled={saved || !selectedMoodId}
+                  className={`w-full transition-all duration-300 ${saved ? "btn-secondary" : "btn-primary"}`}
+                >
+                  {saved ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                        <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      Saved
+                    </span>
+                  ) : (
+                    "Save this moment"
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
         </section>
-      )}
 
-      {/* CLOSE */}
-      <section className="mt-20 mb-24 text-center">
-        <p className="text-neutral-400">
-          That’s enough for today
-        </p>
-      </section>
+        {/* Quick Insight - minimal version for landing */}
+        <QuickSummary />
+
+        {/* Weekly Mood Distribution */}
+        <MoodPieChart />
+
+        {/* Recent Entries */}
+        <RecentMoments />
+
+        {/* Gentle Closure */}
+        <section className="text-center py-4 animate-fade-in" style={{ animationDelay: "0.5s" }}>
+          <p className="text-sm text-muted italic animate-pulse-soft">
+            Every feeling matters. We're here. 💫
+          </p>
+        </section>
+
+      </div>
+
+      {/* Spotlight Overlay for Onboarding */}
+      <SpotlightOverlay />
     </PageLayout>
   );
 };

@@ -1,42 +1,32 @@
+// src/components/landing/HeroSection.tsx
 import React from "react";
+import { useMoodStore } from "../../store/useMoodStore";
 
-type Props = {
-  onOpenReflection: () => void;
+const INSIGHTS: Record<string, string> = {
+  heavy: "Taking it slow today is okay.",
+  low: "Quiet moments are for healing.",
+  neutral: "Steady and balanced rhythm.",
+  warm: "A gentle warmth in your day.",
+  good: "Bright energy to carry forward.",
 };
 
-export const HeroSection: React.FC<Props> = ({ onOpenReflection }) => {
+export const HeroSection: React.FC = () => {
+  const selectedMoodId = useMoodStore((s) => s.selectedMoodId);
+  const insight = selectedMoodId ? INSIGHTS[selectedMoodId] : "How do you feel about your current emotions?";
+
   return (
-    <section className="px-4 pt-6">
-      <div className="bg-[#F3E6DF] rounded-3xl px-6 pt-6 pb-8">
-        <p className="text-sm text-neutral-500 mb-2">
-          Daily reflection
-        </p>
-
-        <h1 className="text-3xl leading-snug font-serif text-neutral-900">
-          How are you feeling{" "}
-          <span className="italic text-neutral-500">
-            right now
+    <section className="px-6 pt-4 animate-in fade-in duration-700">
+      <div className="flex flex-col gap-1">
+        <p className="text-muted text-xs font-bold uppercase tracking-[0.2em] opacity-60">Daily reflection</p>
+        <h1 className="text-4xl font-serif font-bold leading-tight text-ink mt-2">
+          Hello, Max 
+          <span className="inline-block w-9 h-9 rounded-full bg-gray-200 ml-3 align-middle overflow-hidden border-2 border-white shadow-sm">
+            <img src="https://i.pravatar.cc/100?u=max" alt="avatar" className="w-full h-full object-cover" />
           </span>
-          ?
         </h1>
-
-        {/* Journal trigger */}
-        <button
-          onClick={onOpenReflection}
-          className="
-            mt-6
-            w-full
-            flex items-center justify-between
-            bg-[#EFE3DC]
-            rounded-full
-            px-5
-            py-4
-            text-neutral-400
-          "
-        >
-          <span>Your reflection...</span>
-          <span className="text-lg">→</span>
-        </button>
+        <p className="text-xl text-ink/70 font-medium leading-relaxed mt-2 transition-all duration-500">
+          {insight}
+        </p>
       </div>
     </section>
   );

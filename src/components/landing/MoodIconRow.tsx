@@ -7,13 +7,14 @@ export function MoodIconRow() {
   const selectMood = useMoodStore((s) => s.selectMood);
 
   return (
-    <div className="flex justify-between">
-      {moods.map((mood) => (
+    <div className="flex justify-center gap-4">
+      {moods.map((mood, index) => (
         <MoodIcon
           key={mood.id}
           mood={mood}
           selected={selectedMoodId === mood.id}
           onSelect={() => selectMood(mood.id)}
+          index={index}
         />
       ))}
     </div>

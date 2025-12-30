@@ -1,19 +1,28 @@
-import { moods } from '../../data/moods';
+// Abstract mood dot colors matching the new palette
+const MOOD_COLORS: Record<string, string> = {
+  heavy: "#D4C5D9",
+  low: "#B8C9D9",
+  neutral: "#E5D5C5",
+  warm: "#C5DBC5",
+  good: "#F5E5B5",
+};
 
 type Props = {
   moodId?: string;
 };
 
 export default function DayCell({ moodId }: Props) {
-  const mood = moods.find((m) => m.id === moodId);
+  const color = moodId ? MOOD_COLORS[moodId] : null;
 
   return (
     <div className="w-10 h-10 flex items-center justify-center">
-      {mood && (
+      {color ? (
         <div
-          className="w-3 h-3 rounded-full"
-          style={{ backgroundColor: mood.color }}
+          className="w-4 h-4 rounded-full transition-all"
+          style={{ backgroundColor: color }}
         />
+      ) : (
+        <div className="w-1.5 h-1.5 rounded-full bg-muted/20" />
       )}
     </div>
   );

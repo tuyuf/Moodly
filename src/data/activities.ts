@@ -1,3 +1,4 @@
+// src/data/activities.ts
 export const activities = [
   'Work',
   'People',
